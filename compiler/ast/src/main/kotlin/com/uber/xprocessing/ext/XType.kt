@@ -44,6 +44,9 @@ import javax.lang.model.type.DeclaredType
  */
 fun XType.qualifiedName(env: XProcessingEnv): String {
   val mirror = this
+  valueClassElement()?.let { element ->
+    return element.qualifiedName
+  }
   val candidate =
       if (mirror.toString().contains("$") && mirror.isDeclaredType()) {
         (mirror as? DeclaredType)?.asElement()?.kind
@@ -145,19 +148,23 @@ fun com.squareup.javapoet.TypeName.withRawTypeFix(
  * backend.
  */
 fun XType.isEquivalent(other: XType, env: XProcessingEnv): Boolean =
-    when (env.backend) {
-      XProcessingEnv.Backend.JAVAC -> {
-        val key = MoreTypes.equivalence().wrap(this.toJavac())
-        val otherKey = MoreTypes.equivalence().wrap(other.toJavac())
-        key == otherKey
-      }
-      XProcessingEnv.Backend.KSP -> {
-        if ("NonExistentClass" in typeName.toString() ||
-            "NonExistentClass" in other.typeName.toString()) {
-          this.qualifiedName(env) == other.qualifiedName(env)
-        } else {
-          this.typeName.removeWildcardTypeIfContains() ==
-              other.typeName.removeWildcardTypeIfContains()
+    if (isErasedValueClass() || other.isErasedValueClass()) {
+      qualifiedName(env) == other.qualifiedName(env)
+    } else {
+      when (env.backend) {
+        XProcessingEnv.Backend.JAVAC -> {
+          val key = MoreTypes.equivalence().wrap(this.toJavac())
+          val otherKey = MoreTypes.equivalence().wrap(other.toJavac())
+          key == otherKey
+        }
+        XProcessingEnv.Backend.KSP -> {
+          if ("NonExistentClass" in typeName.toString() ||
+              "NonExistentClass" in other.typeName.toString()) {
+            this.qualifiedName(env) == other.qualifiedName(env)
+          } else {
+            this.typeName.removeWildcardTypeIfContains() ==
+                other.typeName.removeWildcardTypeIfContains()
+          }
         }
       }
     }
@@ -167,15 +174,18 @@ fun XType.isEquivalent(other: XType, env: XProcessingEnv): Boolean =
  * Javac backend.
  */
 fun XType.hash(): Int =
-    try {
-      MoreTypes.equivalence().wrap(this.toJavac()).hashCode()
-    } catch (t: Throwable) {
-      if (typeArguments.any { it.typeName is WildcardTypeName && it.typeName.toString() != "?" }) {
-        extendsBoundOrSelf().typeName.toString().hashCode()
-      } else {
-        typeName.removeWildcardTypeIfContains().toString().hashCode()
-      }
-    }
+    valueClassElement()?.qualifiedName?.hashCode()
+        ?: try {
+          MoreTypes.equivalence().wrap(this.toJavac()).hashCode()
+        } catch (t: Throwable) {
+          if (typeArguments.any {
+            it.typeName is WildcardTypeName && it.typeName.toString() != "?"
+          }) {
+            extendsBoundOrSelf().typeName.toString().hashCode()
+          } else {
+            typeName.removeWildcardTypeIfContains().toString().hashCode()
+          }
+        }
 
 fun XType.isInternal(): Boolean {
   val ksType =

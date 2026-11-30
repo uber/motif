@@ -19,6 +19,15 @@ interface IrMethod : IrAnnotated, IrHasModifiers {
   val parameters: List<IrParameter>
   val returnType: IrType
   val name: String
+
+  /**
+   * The name as declared in source. For Kotlin this differs from [name], the JVM name, when a
+   * value-class parameter makes the compiler add a `-hash` suffix. Generated Kotlin must override
+   * and call the source name.
+   */
+  val sourceName: String
+    get() = name
+
   val isConstructor: Boolean
 
   fun hasParameters(): Boolean = parameters.isNotEmpty()
