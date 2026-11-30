@@ -93,6 +93,10 @@ class TestHarness(
                 mode == OutputMode.KOTLIN &&
                 (dir as File).resolve("SKIP_KAPT_KOTLIN").exists()
           }
+          // For cases only the KSP frontend can process, e.g. ones using Kotlin value classes.
+          .filterNot { (proc, _, dir) ->
+            proc == ProcessorType.AP && (dir as File).resolve("SKIP_KAPT").exists()
+          }
           .map { it + (it.last() as File).name }
           .filterNot { (proc, mode, _, _) ->
             // We don't generate Java from KSP
