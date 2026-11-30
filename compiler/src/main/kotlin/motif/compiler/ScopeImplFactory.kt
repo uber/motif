@@ -59,7 +59,10 @@ private constructor(
 
   private inner class Factory(private val scope: Scope) {
 
-    private val methodNameScope = NameScope(blacklist = scope.clazz.methods.map { it.name })
+    // Reserve source names too: a Kotlin value-class method's JVM name is mangled, but the
+    // generated Kotlin override uses its source name.
+    private val methodNameScope =
+        NameScope(blacklist = scope.clazz.methods.flatMap { listOf(it.name, it.sourceName) })
     private val fieldNameScope =
         NameScope(blacklist = listOf(OBJECTS_FIELD_NAME, DEPENDENCIES_FIELD_NAME))
 
@@ -278,6 +281,7 @@ private constructor(
             childEdge.child.typeName,
             childEdge.child.implClassName,
             childEdge.method.method.name,
+            childEdge.method.method.sourceName,
             childEdge.method.parameters.map(this::childMethodImplParameter),
             childDependenciesImpl(childEdge, cachingStrategy, variantSuffix),
         )
@@ -407,6 +411,7 @@ private constructor(
               method.sourceType.type.typeName,
               getProviderMethodName(method.sourceType),
               method.name,
+              method.sourceName,
           )
         }
 
@@ -418,6 +423,7 @@ private constructor(
             factoryMethod.objects.clazz.typeName,
             factoryMethod.isStatic,
             factoryMethod.name,
+            factoryMethod.sourceName,
             callProviders(factoryMethod),
         )
 

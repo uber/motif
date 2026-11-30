@@ -37,6 +37,7 @@ class Spread(val clazz: IrClass, val factoryMethod: FactoryMethod) {
   class Method(val method: IrMethod, val spread: Spread, val returnType: Type) {
 
     val name = method.name
+    val sourceName = method.sourceName
     val sourceType: Type by lazy { spread.sourceType }
     val qualifiedName: String by lazy { "${spread.qualifiedName}.${method.name}" }
   }

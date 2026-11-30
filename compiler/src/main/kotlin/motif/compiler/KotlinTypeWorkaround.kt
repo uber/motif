@@ -26,6 +26,7 @@ import com.squareup.kotlinpoet.TypeVariableName
 import com.squareup.kotlinpoet.WildcardTypeName
 import com.squareup.kotlinpoet.javapoet.KotlinPoetJavaPoetPreview
 import com.squareup.kotlinpoet.javapoet.toKTypeName
+import com.uber.xprocessing.ext.valueClassElement
 import kotlin.reflect.jvm.internal.impl.builtins.jvm.JavaToKotlinClassMap
 import kotlin.reflect.jvm.internal.impl.name.FqName
 
@@ -33,8 +34,17 @@ import kotlin.reflect.jvm.internal.impl.name.FqName
 @OptIn(KotlinPoetJavaPoetPreview::class)
 object KotlinTypeWorkaround {
 
-  fun javaToKotlinType(mirror: XType): TypeName =
-      javaToKotlinType(asTypeName(mirror), mirror.getProcessingEnv())
+  fun javaToKotlinType(mirror: XType): TypeName {
+    mirror.valueClassElement()?.let { element ->
+      val j = element.className
+      return com.squareup.kotlinpoet.ClassName(
+          j.packageName(),
+          j.simpleNames().first(),
+          *j.simpleNames().drop(1).toTypedArray(),
+      )
+    }
+    return javaToKotlinType(asTypeName(mirror), mirror.getProcessingEnv())
+  }
 
   fun javaToKotlinType(
       className: com.squareup.kotlinpoet.ClassName,

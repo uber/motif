@@ -216,7 +216,7 @@ object KotlinCodeGenerator {
           // Delegate child methods
           childMethodImpls.forEach { childMethod ->
             addFunction(
-                FunSpec.builder(childMethod.childMethodName)
+                FunSpec.builder(childMethod.childMethodSourceName)
                     .addModifiers(KModifier.PUBLIC, KModifier.OVERRIDE)
                     .returns(childMethod.childClassName.kt)
                     .apply {
@@ -226,7 +226,7 @@ object KotlinCodeGenerator {
                     }
                     .addStatement(
                         "return delegate.%N(%L)",
-                        childMethod.childMethodName,
+                        childMethod.childMethodSourceName,
                         childMethod.parameters.joinToString { it.name },
                     )
                     .build(),
@@ -328,7 +328,7 @@ object KotlinCodeGenerator {
 
   private fun ChildMethodImpl.spec(): FunSpec {
     val childMethodParameters = parameters
-    return FunSpec.builder(childMethodName)
+    return FunSpec.builder(childMethodSourceName)
         .apply {
           addModifiers(KModifier.PUBLIC, KModifier.OVERRIDE)
           returns(childClassName.kt)
@@ -494,7 +494,7 @@ object KotlinCodeGenerator {
       }
 
   private fun FactoryProviderInstantiation.Basic.spec(): CodeBlock {
-    val methodName = factoryMethodName.substringBeforeLast('$')
+    val methodName = factoryMethodSourceName.substringBeforeLast('$')
     return if (isStatic) {
       CodeBlock.of("%T.%N%L", objectsClassName.kt, methodName, callProviders.spec())
     } else {
@@ -518,9 +518,9 @@ object KotlinCodeGenerator {
           .apply {
             returns(returnTypeName.kt)
             if (isStatic) {
-              addStatement("return %T.%N()", sourceTypeName.kt, spreadMethodName)
+              addStatement("return %T.%N()", sourceTypeName.kt, spreadMethodSourceName)
             } else {
-              addStatement("return %N().%N()", sourceProviderMethodName, spreadMethodName)
+              addStatement("return %N().%N()", sourceProviderMethodName, spreadMethodSourceName)
             }
           }
           .build()

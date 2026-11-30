@@ -51,6 +51,12 @@ class CompilerMethod(
             )
       }
 
+  override val sourceName: String =
+      when (element) {
+        is XMethodElement -> element.name
+        else -> name
+      }
+
   override val isConstructor: Boolean = element.isConstructor()
 
   override val annotations: List<IrAnnotation> by lazy { element.irAnnotations() }

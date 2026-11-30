@@ -26,6 +26,7 @@ import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
 import com.squareup.kotlinpoet.STAR
 import com.squareup.kotlinpoet.jvm.jvmSuppressWildcards
 import com.squareup.kotlinpoet.jvm.jvmWildcard
+import com.uber.xprocessing.ext.valueClassElement
 import motif.ast.compiler.CompilerAnnotation
 import motif.ast.compiler.CompilerMethod
 
@@ -176,6 +177,8 @@ class ChildMethodImpl(
     val childClassName: ClassName,
     val childImplClassName: ClassName,
     val childMethodName: String,
+    /** [childMethodName] as declared in source, which generated Kotlin must override. */
+    val childMethodSourceName: String,
     val parameters: List<ChildMethodImplParameter>,
     val childDependenciesImpl: ChildDependenciesImpl,
 )
@@ -323,6 +326,8 @@ sealed class FactoryProviderInstantiation {
       val objectsClassName: ClassName,
       val isStatic: Boolean,
       val factoryMethodName: String,
+      /** [factoryMethodName] as declared in source, which generated Kotlin must call. */
+      val factoryMethodSourceName: String,
       val callProviders: CallProviders,
   ) : FactoryProviderInstantiation()
 
@@ -363,6 +368,7 @@ class SpreadProviderMethod(
     val sourceTypeName: TypeName,
     val sourceProviderMethodName: String,
     val spreadMethodName: String,
+    val spreadMethodSourceName: String,
 )
 
 /**
@@ -449,6 +455,10 @@ class ObjectsAbstractMethod(
 class TypeName private constructor(private val mirror: XType) {
 
   val j: com.squareup.javapoet.TypeName by lazy {
+    val valueClass = mirror.valueClassElement()
+    if (valueClass != null) {
+      return@lazy valueClass.className
+    }
     val jTypeName = mirror.typeName
     if (mirror.typeArguments.isNotEmpty() &&
         "<" !in jTypeName.toString() &&

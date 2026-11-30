@@ -25,6 +25,7 @@ import com.squareup.kotlinpoet.KModifier
 import com.squareup.kotlinpoet.ParameterSpec
 import com.squareup.kotlinpoet.javapoet.KotlinPoetJavaPoetPreview
 import com.uber.xprocessing.ext.modifiers
+import com.uber.xprocessing.ext.valueClassElement
 import javax.lang.model.element.Modifier
 import motif.compiler.KotlinTypeWorkaround.javaToKotlinType
 
@@ -42,7 +43,9 @@ object XFunSpec {
     val method = methodElement.asMemberOf(enclosing)
 
     val returnType =
-        if (method.returnType.typeArguments.isNotEmpty()) {
+        if (method.returnType.typeArguments.isNotEmpty() ||
+            method.returnType.valueClassElement() != null) {
+          // Re-resolving a value class by its JVM type name would yield the underlying type.
           method.returnType
         } else {
           // ensures that type arguments get loaded

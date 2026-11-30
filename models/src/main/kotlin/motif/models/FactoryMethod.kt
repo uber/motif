@@ -53,6 +53,8 @@ sealed class FactoryMethod(val method: IrMethod, val objects: Objects) {
   val sinks: List<FactoryMethodSink> by lazy { parameters.map(::FactoryMethodSink) }
 
   val name = method.name
+
+  val sourceName = method.sourceName
   val qualifiedName: String by lazy { "${objects.qualifiedName}.${method.name}" }
 
   protected fun getParameters(owner: IrClass, method: IrMethod): List<Parameter> =
