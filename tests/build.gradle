@@ -12,6 +12,15 @@ kotlin {
     }
 }
 
+// A case marked SKIP_KAPT cannot be processed by the javac frontend at all, so it cannot be part of
+// this kapt-compiled source set. The compiler TestHarness reads case directories directly and still
+// runs it under KSP.
+def kaptSkippedCases = file('src/main/java/testcases').listFiles()
+        .findAll { it.isDirectory() && new File(it, 'SKIP_KAPT').exists() }
+        .collect { "testcases/${it.name}/**" }
+sourceSets.main.java.exclude(kaptSkippedCases)
+sourceSets.main.kotlin.exclude(kaptSkippedCases)
+
 tasks.withType(JavaCompile) {
     options.compilerArgs << '-parameters'
     options.debug = true
