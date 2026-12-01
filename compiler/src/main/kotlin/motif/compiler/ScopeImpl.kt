@@ -457,7 +457,14 @@ class TypeName private constructor(private val mirror: XType) {
   val j: com.squareup.javapoet.TypeName by lazy {
     val valueClass = mirror.valueClassElement()
     if (valueClass != null) {
-      return@lazy valueClass.className
+      return@lazy if (mirror.typeArguments.isEmpty()) {
+        valueClass.className
+      } else {
+        ParameterizedTypeName.get(
+            valueClass.className,
+            *mirror.typeArguments.map { TypeName(it).j.box() }.toTypedArray(),
+        )
+      }
     }
     val jTypeName = mirror.typeName
     if (mirror.typeArguments.isNotEmpty() &&

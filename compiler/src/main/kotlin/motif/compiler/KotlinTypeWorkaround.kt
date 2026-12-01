@@ -37,11 +37,17 @@ object KotlinTypeWorkaround {
   fun javaToKotlinType(mirror: XType): TypeName {
     mirror.valueClassElement()?.let { element ->
       val j = element.className
-      return com.squareup.kotlinpoet.ClassName(
-          j.packageName(),
-          j.simpleNames().first(),
-          *j.simpleNames().drop(1).toTypedArray(),
-      )
+      val className =
+          com.squareup.kotlinpoet.ClassName(
+              j.packageName(),
+              j.simpleNames().first(),
+              *j.simpleNames().drop(1).toTypedArray(),
+          )
+      return if (mirror.typeArguments.isEmpty()) {
+        className
+      } else {
+        className.parameterizedBy(mirror.typeArguments.map(::javaToKotlinType))
+      }
     }
     return javaToKotlinType(asTypeName(mirror), mirror.getProcessingEnv())
   }

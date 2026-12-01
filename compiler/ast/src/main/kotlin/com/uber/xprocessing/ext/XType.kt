@@ -45,7 +45,10 @@ import javax.lang.model.type.DeclaredType
 fun XType.qualifiedName(env: XProcessingEnv): String {
   val mirror = this
   valueClassElement()?.let { element ->
-    return element.qualifiedName
+    if (typeArguments.isEmpty()) return element.qualifiedName
+    return typeArguments.joinToString(prefix = "${element.qualifiedName}<", postfix = ">") {
+      it.qualifiedName(env)
+    }
   }
   val candidate =
       if (mirror.toString().contains("$") && mirror.isDeclaredType()) {
@@ -149,7 +152,10 @@ fun com.squareup.javapoet.TypeName.withRawTypeFix(
  */
 fun XType.isEquivalent(other: XType, env: XProcessingEnv): Boolean =
     if (isErasedValueClass() || other.isErasedValueClass()) {
-      qualifiedName(env) == other.qualifiedName(env)
+      // A generic value class keeps its type arguments, so Box<String> and Box<Int> stay distinct.
+      qualifiedName(env) == other.qualifiedName(env) &&
+          typeArguments.size == other.typeArguments.size &&
+          typeArguments.zip(other.typeArguments).all { (a, b) -> a.isEquivalent(b, env) }
     } else {
       when (env.backend) {
         XProcessingEnv.Backend.JAVAC -> {
@@ -174,7 +180,9 @@ fun XType.isEquivalent(other: XType, env: XProcessingEnv): Boolean =
  * Javac backend.
  */
 fun XType.hash(): Int =
-    valueClassElement()?.qualifiedName?.hashCode()
+    valueClassElement()?.let { element ->
+      typeArguments.fold(element.qualifiedName.hashCode()) { acc, arg -> 31 * acc + arg.hash() }
+    }
         ?: try {
           MoreTypes.equivalence().wrap(this.toJavac()).hashCode()
         } catch (t: Throwable) {
