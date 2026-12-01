@@ -1,0 +1,3 @@
+The javac frontend only sees a Kotlin value class in its erased, name-mangled JVM form
+(the underlying type, and functions renamed with a -hash suffix), so it cannot recover the
+declared type. Value classes are supported on the KSP frontend only.

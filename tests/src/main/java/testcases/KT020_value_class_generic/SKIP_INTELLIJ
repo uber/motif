@@ -1,0 +1,2 @@
+The IntelliJ plugin builds its graph from PSI and does not model Kotlin value classes yet: it keys
+the dependency by the erased underlying type. Value-class support in the plugin is a follow-up.
