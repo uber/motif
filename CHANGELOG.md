@@ -1,3 +1,6 @@
+# 0.4.0-alpha17
+* Support Kotlin value classes on the KSP frontend: value-class dependencies are keyed and emitted by their declared class, including generic value classes, and generated Kotlin uses source names for mangled members. The kapt/javac frontend is unchanged.
+
 # 0.4.0-alpha16
 * Preserve generic type arguments and nullability in generated Kotlin properties, including inherited properties and runtime-selectable caching wrappers.
 
